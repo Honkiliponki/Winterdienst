@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Winterdienst">
+<meta name="theme-color" content="#000000">
+<title>Winterdienst</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<style>
+:root{
+  --blue:#0A84FF; --cyan:#64D2FF; --red:#FF453A; --green:#30D158;
+  --label2:#AEAEB2; --label3:#8E8E93; --fill:#2C2C2E; --fill2:#3A3A3C;
+  --glass:rgba(28,28,30,0.86);
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none}
+#map{position:fixed;inset:0;background:#1c1c1e}
+.leaflet-control-attribution{background:rgba(0,0,0,0.45)!important;color:#ddd!important;font-size:9px!important;padding:1px 5px!important;border-radius:6px 0 0 0}
+.leaflet-control-attribution a{color:#ddd!important}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
+.screen{position:fixed;inset:0;pointer-events:none;display:none}
+.screen.on{display:block}
+.screen > *{pointer-events:auto}
+.top{position:absolute;left:8px;right:8px;top:calc(var(--st) + 8px)}
+.bottom{position:absolute;left:8px;right:8px;bottom:calc(var(--sb) + 10px);border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.chip{display:inline-block;padding:10px 16px;border-radius:20px;font-size:17px;font-weight:600;max-width:100%}
+.title{font-size:28px;font-weight:700;letter-spacing:.3px}
+.sub{font-size:15px;color:var(--label3)}
+.btn{appearance:none;border:0;width:100%;height:54px;border-radius:27px;font:inherit;font-size:17px;font-weight:600;color:#fff;background:var(--fill2);cursor:pointer}
+.btn.primary{background:var(--blue)}
+.btn:active{opacity:.7}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 4px}
+.addr{font-size:17px;font-weight:600}
+.dist{font-size:15px;color:var(--label3);white-space:nowrap}
+.cap{font-size:13px;font-weight:600;color:var(--label3);text-transform:uppercase;letter-spacing:.3px}
+.note{font-size:17px;line-height:1.35;white-space:pre-line}
+.turn{border-radius:24px;padding:14px 16px;display:flex;gap:14px;align-items:center}
+.turn svg{flex:none}
+.turn .big{font-size:28px;font-weight:700;line-height:1.1}
+.turn .small{font-size:15px;color:var(--label2)}
+.hdr{border-radius:22px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.iconbtn{appearance:none;border:0;width:36px;height:36px;border-radius:18px;background:var(--fill);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.full{position:fixed;inset:0;background:#000;overflow:auto;padding:calc(var(--st) + 16px) 16px calc(var(--sb) + 20px);display:none;flex-direction:column;gap:20px;pointer-events:auto}
+.full.on{display:flex}
+.list{background:#1C1C1E;border-radius:12px;overflow:hidden}
+.list > div{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;font-size:17px;border-bottom:1px solid #38383A}
+.list > div:last-child{border-bottom:0}
+.list .v{color:var(--label3);white-space:nowrap}
+.h1{font-size:34px;font-weight:700;letter-spacing:.4px;margin:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:42%;padding:10px 16px;border-radius:18px;font-size:15px;z-index:2000;display:none;max-width:90%;text-align:center}
+.bar{height:4px;border-radius:2px;background:var(--fill2);overflow:hidden}
+.bar > i{display:block;height:4px;background:var(--blue);width:0}
+input.txt{width:100%;height:44px;border-radius:10px;border:0;background:#1C1C1E;color:#fff;padding:0 12px;font:inherit;font-size:17px}
+.me{width:18px;height:18px;border-radius:9px;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 8px rgba(10,132,255,.25)}
+.dest{width:18px;height:18px;border-radius:9px;background:var(--red);border:3px solid #fff}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<!-- Start -->
+<section class="screen" id="s-start">
+  <div class="top glass hdr">
+    <div><div class="title">Start</div><div class="sub" id="start-label">–</div></div>
+    <button class="iconbtn" id="menu-open" aria-label="Menü"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  </div>
+  <div class="bottom glass">
+    <div id="prefetch" style="display:none;gap:6px;flex-direction:column;padding:0 4px">
+      <div class="sub" id="prefetch-txt">Karte wird für offline geladen …</div>
+      <div class="bar"><i id="prefetch-bar"></i></div>
+    </div>
+    <button class="btn primary" id="go-rs">Räumen &amp; streuen</button>
+    <button class="btn" id="go-s">Nur streuen</button>
+  </div>
+</section>
+
+<!-- Fahrt -->
+<section class="screen" id="s-fahrt">
+  <div class="top glass turn" id="turn">
+    <svg id="turn-ico" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>
+    <div><div class="big" id="turn-dist">–</div><div class="small" id="turn-txt">–</div></div>
+  </div>
+  <div class="bottom glass">
+    <div class="row"><div class="addr" id="f-addr">–</div><div class="dist" id="f-dist"></div></div>
+    <button class="btn" id="arrive">Angekommen</button>
+  </div>
+</section>
+
+<!-- Vor Ort -->
+<section class="screen" id="s-ort">
+  <div class="top"><span class="chip glass" id="o-addr">–</span></div>
+  <div class="bottom glass">
+    <div id="o-notebox" style="padding:0 4px;display:flex;flex-direction:column;gap:4px">
+      <div class="cap">Notizen</div>
+      <div class="note" id="o-note"></div>
+    </div>
+    <button class="btn primary" id="next">Weiter</button>
+  </div>
+</section>
+
+<!-- Fertig -->
+<section class="full" id="s-done">
+  <div><h1 class="h1">Tour fertig</h1><div class="sub" id="d-sub"></div></div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <div class="cap" style="padding:0 16px">Ankunft</div>
+    <div class="list" id="d-list"></div>
+  </div>
+  <div style="flex:1"></div>
+  <button class="btn primary" id="send">An Chef senden</button>
+  <button class="btn" id="d-close">Zur Startseite</button>
+</section>
+
+<!-- Menü -->
+<section class="full" id="s-menu">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h1 class="h1">Menü</h1><button class="iconbtn" id="menu-close" aria-label="Schließen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <div class="cap" style="padding:0 16px">Neue Tour</div>
+    <input class="txt" id="m-link" placeholder="Link vom Chef einfügen" autocomplete="off" autocapitalize="off">
+    <button class="btn" id="m-load">Tour laden</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <div class="cap" style="padding:0 16px">Gespeicherte Tage</div>
+    <div class="list" id="m-days"></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <div class="cap" style="padding:0 16px">Info</div>
+    <div class="list" id="m-info"></div>
+  </div>
+  <button class="btn" id="m-prefetch">Karte erneut offline laden</button>
+</section>
+
+<!-- Keine Tour -->
+<section class="full" id="s-empty">
+  <div style="flex:1"></div>
+  <h1 class="h1">Keine Tour</h1>
+  <div class="sub" style="font-size:17px">Öffne den Link, den du vom Chef bekommen hast, oder füge ihn hier ein.</div>
+  <input class="txt" id="e-link" placeholder="Link einfügen" autocomplete="off" autocapitalize="off">
+  <button class="btn primary" id="e-load">Tour laden</button>
+  <div style="flex:1"></div>
+</section>
+
+<div class="toast glass" id="toast"></div>
+
+<script src="leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
