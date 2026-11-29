@@ -307,15 +307,18 @@ function renderDone(rec) {
   rec.arr.forEach((x) => row(x.a, x.t || '–'));
 }
 function fileFor(rec) {
-  const name = ('Winterdienst_' + rec.date + (rec.fahrer ? '_' + rec.fahrer : '')).replace(/[^\wäöüÄÖÜß.-]+/g, '_') + '.json';
+  // .txt statt .json: Android (Chrome) erlaubt das Teilen von .json-Dateien nicht
+  const name = ('Winterdienst_' + rec.date + (rec.fahrer ? '_' + rec.fahrer : '')).replace(/[^\wäöüÄÖÜß.-]+/g, '_') + '.txt';
   const clean = Object.assign({}, rec); delete clean.sent;
-  return new File([JSON.stringify(clean, null, 1)], name, { type: 'application/json' });
+  return new File([JSON.stringify(clean, null, 1)], name, { type: 'text/plain' });
 }
 async function sendRec(rec) {
   const f = fileFor(rec);
   try {
     if (navigator.canShare && navigator.canShare({ files: [f] })) {
       await navigator.share({ files: [f], title: 'Winterdienst ' + rec.date });
+    } else if (navigator.share) {
+      await navigator.share({ title: f.name, text: await f.text() }); // Notlösung: als Text teilen
     } else {
       const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove();
     }

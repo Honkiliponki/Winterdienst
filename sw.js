@@ -1,5 +1,5 @@
 /* Service Worker: App offline, Kartenkacheln aus dem Cache */
-const CORE_CACHE = 'wd-core-v1';
+const CORE_CACHE = 'wd-core-v2';
 const TILE_CACHE = 'wd-tiles';
 const CORE = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'leaflet/leaflet.js', 'leaflet/leaflet.css',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
