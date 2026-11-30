@@ -14,9 +14,8 @@
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <style>
 :root{
-  --blue:#0A84FF; --cyan:#64D2FF; --red:#FF453A; --green:#30D158;
-  --label2:#AEAEB2; --label3:#8E8E93; --fill:#2C2C2E; --fill2:#3A3A3C;
-  --glass:rgba(28,28,30,0.86);
+  --brand:#045DA1; --brand2:#0EADCB; --route:#3AA0F0; --area:#2FD3F0; --dest:#FF453A;
+  --label2:#C7C7CC; --label3:#A1A1A6;
   --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -24,42 +23,72 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
 #map{position:fixed;inset:0;background:#1c1c1e}
 .leaflet-control-attribution{background:rgba(0,0,0,0.45)!important;color:#ddd!important;font-size:9px!important;padding:1px 5px!important;border-radius:6px 0 0 0}
 .leaflet-control-attribution a{color:#ddd!important}
-.glass{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
+
+/* Liquid Glass */
+.glass{
+  background:linear-gradient(180deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,0) 45%),rgba(4,93,161,.36);
+  -webkit-backdrop-filter:blur(6px) saturate(110%);backdrop-filter:blur(6px) saturate(110%);
+  border:1px solid rgba(140,195,240,.55);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -1px 1px rgba(4,93,161,.5),0 10px 28px rgba(0,0,0,.22);
+  text-shadow:0 1px 2px rgba(0,0,0,.65),0 0 8px rgba(0,0,0,.35);
+}
 .screen{position:fixed;inset:0;pointer-events:none;display:none}
 .screen.on{display:block}
 .screen > *{pointer-events:auto}
-.top{position:absolute;left:8px;right:8px;top:calc(var(--st) + 8px)}
-.bottom{position:absolute;left:8px;right:8px;bottom:calc(var(--sb) + 10px);border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:12px}
-.chip{display:inline-block;padding:10px 16px;border-radius:20px;font-size:17px;font-weight:600;max-width:100%}
-.title{font-size:28px;font-weight:700;letter-spacing:.3px}
+.top{position:absolute;left:10px;right:10px;top:calc(var(--st) + 10px)}
+.bare{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0 4px!important}
+.bottom{position:absolute;left:10px;right:10px;bottom:calc(var(--sb) + 12px);border-radius:30px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.chip{display:inline-block;padding:10px 16px;border-radius:22px;font-size:18px;font-weight:600;max-width:100%}
 .sub{font-size:15px;color:var(--label3)}
-.btn{appearance:none;border:0;width:100%;height:54px;border-radius:27px;font:inherit;font-size:17px;font-weight:600;color:#fff;background:var(--fill2);cursor:pointer}
-.btn.primary{background:var(--blue)}
-.btn:active{opacity:.7}
-.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 4px}
-.addr{font-size:17px;font-weight:600}
+.btn{appearance:none;width:100%;height:56px;border-radius:28px;font:inherit;font-size:18px;font-weight:600;color:#fff;cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 45%),rgba(4,93,161,.44);
+  -webkit-backdrop-filter:blur(5px) saturate(105%);backdrop-filter:blur(5px) saturate(105%);
+  border:1px solid rgba(140,195,240,.70);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -1px 2px rgba(4,93,161,.45),0 4px 14px rgba(0,0,0,.16);
+  text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 8px rgba(0,0,0,.4)}
+.btn.primary{background:linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,0) 45%),rgba(4,93,161,.52);
+  border-color:rgba(150,205,255,.75);box-shadow:inset 0 1px 1px rgba(255,255,255,.85),inset 0 -1px 2px rgba(4,93,161,.6),0 6px 18px rgba(4,93,161,.30)}
+.btn:active{transform:scale(.98);opacity:.85}
+.link{appearance:none;border:0;background:none;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);font:inherit;font-size:15px;text-decoration:underline;padding:4px;cursor:pointer;align-self:center}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 4px}
+.addr{font-size:19px;font-weight:600;line-height:1.25}
 .dist{font-size:15px;color:var(--label3);white-space:nowrap}
-.cap{font-size:13px;font-weight:600;color:var(--label3);text-transform:uppercase;letter-spacing:.3px}
-.note{font-size:17px;line-height:1.35;white-space:pre-line}
-.turn{border-radius:24px;padding:14px 16px;display:flex;gap:14px;align-items:center}
+.hintchip{text-shadow:none;display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:3px 9px;border-radius:12px;background:#FFD60A;color:#000;font-size:13px;font-weight:700}
+.turn{border-radius:26px;padding:14px 16px;display:flex;gap:14px;align-items:center}
 .turn svg{flex:none}
-.turn .big{font-size:28px;font-weight:700;line-height:1.1}
-.turn .small{font-size:15px;color:var(--label2)}
-.hdr{border-radius:22px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.iconbtn{appearance:none;border:0;width:36px;height:36px;border-radius:18px;background:var(--fill);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.turn .big{font-size:30px;font-weight:700;line-height:1.1}
+.turn .small{font-size:16px;color:var(--label2)}
+.hdr{border-radius:24px;padding:12px 14px 12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.logo{height:40px;width:auto;align-self:flex-start;object-fit:contain;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+.iconbtn{appearance:none;width:40px;height:40px;border-radius:20px;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 50%),rgba(4,93,161,.39);border:1px solid rgba(130,190,240,.6);box-shadow:inset 0 1px 1px rgba(255,255,255,.7);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+/* Notiz: groß, kontrastreich, gut lesbar */
+.note{text-shadow:none;background:#FFD60A;color:#000;border-radius:20px;padding:14px 16px;font-size:21px;font-weight:600;line-height:1.45;letter-spacing:.2px;white-space:pre-line;word-spacing:.08em}
+.note .cap{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px;color:#000}
+.note.flash{animation:flash 1s ease-out 1}
+@keyframes flash{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,214,10,.9)}30%{transform:scale(1.04);box-shadow:0 0 0 14px rgba(255,214,10,.45);filter:brightness(1.25)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,214,10,0)}}
 .full{position:fixed;inset:0;background:#000;overflow:auto;padding:calc(var(--st) + 16px) 16px calc(var(--sb) + 20px);display:none;flex-direction:column;gap:20px;pointer-events:auto}
 .full.on{display:flex}
-.list{background:#1C1C1E;border-radius:12px;overflow:hidden}
-.list > div{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;font-size:17px;border-bottom:1px solid #38383A}
+.list{background:#1C1C1E;border-radius:14px;overflow:hidden}
+.list > div{display:flex;justify-content:space-between;gap:12px;padding:13px 16px;font-size:17px;border-bottom:1px solid #38383A}
 .list > div:last-child{border-bottom:0}
 .list .v{color:var(--label3);white-space:nowrap}
 .h1{font-size:34px;font-weight:700;letter-spacing:.4px;margin:0}
-.toast{position:fixed;left:50%;transform:translateX(-50%);top:42%;padding:10px 16px;border-radius:18px;font-size:15px;z-index:2000;display:none;max-width:90%;text-align:center}
-.bar{height:4px;border-radius:2px;background:var(--fill2);overflow:hidden}
-.bar > i{display:block;height:4px;background:var(--blue);width:0}
-input.txt{width:100%;height:44px;border-radius:10px;border:0;background:#1C1C1E;color:#fff;padding:0 12px;font:inherit;font-size:17px}
-.me{width:18px;height:18px;border-radius:9px;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 8px rgba(10,132,255,.25)}
-.dest{width:18px;height:18px;border-radius:9px;background:var(--red);border:3px solid #fff}
+.cap2{font-size:13px;font-weight:600;color:var(--label3);text-transform:uppercase;letter-spacing:.3px;padding:0 16px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:42%;padding:10px 16px;border-radius:20px;font-size:15px;z-index:2000;display:none;max-width:90%;text-align:center}
+.undo{position:fixed;left:10px;right:10px;top:calc(var(--st) + 120px);z-index:2100;border-radius:22px;padding:10px 10px 10px 16px;display:none;align-items:center;gap:10px;font-size:16px}
+.undo.on{display:flex}
+.undo span{flex:1}
+.undo button{text-shadow:none;appearance:none;border:0;border-radius:18px;height:40px;padding:0 16px;background:#FFFFFF;color:#000;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.sheet{position:fixed;left:10px;right:10px;bottom:calc(var(--sb) + 12px);border-radius:30px;padding:18px 16px;display:none;flex-direction:column;gap:10px;z-index:2200}
+.sheet.on{display:flex}
+.dim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:2150}
+.dim.on{display:block}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden}
+.bar > i{display:block;height:4px;background:var(--brand2);width:0}
+input.txt{width:100%;height:46px;border-radius:12px;border:0;background:#1C1C1E;color:#fff;padding:0 12px;font:inherit;font-size:17px}
+.me{width:18px;height:18px;border-radius:9px;background:#0A84FF;border:3px solid #fff;box-shadow:0 0 0 8px rgba(10,132,255,.25)}
+.dest{width:18px;height:18px;border-radius:9px;background:var(--dest);border:3px solid #fff}
+.endp{width:18px;height:18px;border-radius:5px;background:#30D158;border:3px solid #fff}
 </style>
 </head>
 <body>
@@ -68,10 +97,12 @@ input.txt{width:100%;height:44px;border-radius:10px;border:0;background:#1C1C1E;
 <!-- Start -->
 <section class="screen" id="s-start">
   <div class="top glass hdr">
-    <div><div class="title">Start</div><div class="sub" id="start-label">–</div></div>
+    <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+      <img class="logo" src="icons/logo.png" alt="Grödel Hausmeisterservice">
+    </div>
     <button class="iconbtn" id="menu-open" aria-label="Menü"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   </div>
-  <div class="bottom glass">
+  <div class="bottom glass bare">
     <div id="prefetch" style="display:none;gap:6px;flex-direction:column;padding:0 4px">
       <div class="sub" id="prefetch-txt">Karte wird für offline geladen …</div>
       <div class="bar"><i id="prefetch-bar"></i></div>
@@ -81,26 +112,28 @@ input.txt{width:100%;height:44px;border-radius:10px;border:0;background:#1C1C1E;
   </div>
 </section>
 
-<!-- Fahrt -->
+<!-- Fahrt (auch zum Endpunkt) -->
 <section class="screen" id="s-fahrt">
   <div class="top glass turn" id="turn">
-    <svg id="turn-ico" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>
-    <div><div class="big" id="turn-dist">–</div><div class="small" id="turn-txt">–</div></div>
+    <svg id="turn-ico" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>
+    <div style="flex:1;min-width:0"><div class="big" id="turn-dist">–</div><div class="small" id="turn-txt">–</div></div>
+    <button class="iconbtn" id="menu-open2" aria-label="Menü" style="align-self:flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   </div>
-  <div class="bottom glass">
-    <div class="row"><div class="addr" id="f-addr">–</div><div class="dist" id="f-dist"></div></div>
+  <div class="bottom glass bare">
+    <div class="row glass" style="border-radius:22px;padding:12px 16px">
+      <div style="min-width:0"><div class="addr" id="f-addr">–</div><div id="f-hint" class="hintchip" style="display:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6M12 17v.5"/></svg>Hinweis vor Ort</div></div>
+      <div class="dist" id="f-dist"></div>
+    </div>
     <button class="btn" id="arrive">Angekommen</button>
+    <button class="link" id="skip">Adresse auslassen</button>
   </div>
 </section>
 
 <!-- Vor Ort -->
 <section class="screen" id="s-ort">
   <div class="top"><span class="chip glass" id="o-addr">–</span></div>
-  <div class="bottom glass">
-    <div id="o-notebox" style="padding:0 4px;display:flex;flex-direction:column;gap:4px">
-      <div class="cap">Notizen</div>
-      <div class="note" id="o-note"></div>
-    </div>
+  <div class="bottom glass bare">
+    <div class="note" id="o-note" style="display:none"><div class="cap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17v.5"/></svg>Hinweis</div><div id="o-note-txt"></div></div>
     <button class="btn primary" id="next">Weiter</button>
   </div>
 </section>
@@ -109,7 +142,7 @@ input.txt{width:100%;height:44px;border-radius:10px;border:0;background:#1C1C1E;
 <section class="full" id="s-done">
   <div><h1 class="h1">Tour fertig</h1><div class="sub" id="d-sub"></div></div>
   <div style="display:flex;flex-direction:column;gap:6px">
-    <div class="cap" style="padding:0 16px">Ankunft</div>
+    <div class="cap2">Zeiten</div>
     <div class="list" id="d-list"></div>
   </div>
   <div style="flex:1"></div>
@@ -121,24 +154,26 @@ input.txt{width:100%;height:44px;border-radius:10px;border:0;background:#1C1C1E;
 <section class="full" id="s-menu">
   <div style="display:flex;justify-content:space-between;align-items:center"><h1 class="h1">Menü</h1><button class="iconbtn" id="menu-close" aria-label="Schließen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div style="display:flex;flex-direction:column;gap:6px">
-    <div class="cap" style="padding:0 16px">Neue Tour</div>
+    <div class="cap2">Neue Tour</div>
     <input class="txt" id="m-link" placeholder="Link vom Chef einfügen" autocomplete="off" autocapitalize="off">
     <button class="btn" id="m-load">Tour laden</button>
   </div>
   <div style="display:flex;flex-direction:column;gap:6px">
-    <div class="cap" style="padding:0 16px">Gespeicherte Tage</div>
+    <div class="cap2">Gespeicherte Tage</div>
     <div class="list" id="m-days"></div>
   </div>
   <div style="display:flex;flex-direction:column;gap:6px">
-    <div class="cap" style="padding:0 16px">Info</div>
+    <div class="cap2">Info</div>
     <div class="list" id="m-info"></div>
   </div>
   <button class="btn" id="m-prefetch">Karte erneut offline laden</button>
+  <button class="btn" id="m-abort" style="display:none;color:#FF6961">Laufende Tour abbrechen</button>
 </section>
 
 <!-- Keine Tour -->
 <section class="full" id="s-empty">
   <div style="flex:1"></div>
+  <img src="icons/logo.png" alt="Grödel Hausmeisterservice" style="height:44px;align-self:flex-start">
   <h1 class="h1">Keine Tour</h1>
   <div class="sub" style="font-size:17px">Öffne den Link, den du vom Chef bekommen hast, oder füge ihn hier ein.</div>
   <input class="txt" id="e-link" placeholder="Link einfügen" autocomplete="off" autocapitalize="off">
@@ -146,6 +181,18 @@ input.txt{width:100%;height:44px;border-radius:10px;border:0;background:#1C1C1E;
   <div style="flex:1"></div>
 </section>
 
+<!-- Auslassen -->
+<div class="dim" id="dim"></div>
+<div class="sheet glass" id="skip-sheet" role="dialog" aria-label="Adresse auslassen">
+  <div style="font-size:19px;font-weight:700;padding:0 4px">Warum auslassen?</div>
+  <div class="sub" id="skip-addr" style="padding:0 4px 4px"></div>
+  <button class="btn" data-r="Nicht nötig">Nicht nötig</button>
+  <button class="btn" data-r="Kein Zugang">Kein Zugang</button>
+  <button class="btn" data-r="Sonstiges">Sonstiges</button>
+  <button class="link" id="skip-cancel">Abbrechen</button>
+</div>
+
+<div class="undo glass" id="undo"><span id="undo-txt"></span><button id="undo-btn">Rückgängig</button></div>
 <div class="toast glass" id="toast"></div>
 
 <script src="leaflet/leaflet.js"></script>
